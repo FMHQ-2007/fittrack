@@ -71,7 +71,7 @@ const _addFood=addFood;
 addFood=function(){
  _addFood();base=null;
  const q=$('#q');
- q.insertAdjacentHTML('beforebegin',`<div class="chips" style="margin-bottom:6px"><button id="bc">📷 باركود</button><button id="ph2">📸 صوّر وجبتك</button><button id="on">🌐 بحث أونلاين</button></div><div id="sc" hidden><div id="rd" style="width:100%"></div><button id="sx" style="margin:6px 0">إيقاف الكاميرا</button></div><input type="file" id="pf" accept="image/*" hidden>`);
+ q.insertAdjacentHTML('beforebegin',`<div class="chips" style="margin-bottom:6px;flex-wrap:wrap"><button id="bc">📷 باركود</button><button id="ph2">📸 صوّر وجبتك</button><button id="on">🌐 بحث أونلاين</button></div><div id="sc" hidden><div id="rd" style="width:100%"></div><button id="sx" style="margin:6px 0">إيقاف الكاميرا</button></div><input type="file" id="pf" accept="image/*" hidden>`);
  $('#n').insertAdjacentHTML('afterend','<div id="gr" hidden class="row"><span class="mu">الكمية (غرام)</span><input id="gm" type="number" inputmode="decimal" value="100" style="width:110px"></div>');
  $('#gm').oninput=fillScaled;
  let sc=null;const stop=async()=>{if(sc){try{await sc.stop()}catch(e){}sc=null}$('#sc').hidden=true};
