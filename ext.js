@@ -120,3 +120,6 @@ vSet=function(){_vSet();
  $('#view').insertAdjacentHTML('beforeend',`<div class="card"><b>✨ مفتاح Gemini</b><div class="mu" style="margin:6px 0">احصل عليه مجاناً من aistudio.google.com ← Get API key. يُحفظ في جوالك فقط.</div><input id="gk2" type="password" placeholder="الصق المفتاح هنا" value="${esc(DB.gem.key)}" dir="ltr"><input id="gmod" value="${esc(DB.gem.model)}" dir="ltr"><div class="mu">اسم الموديل (اتركه كما هو)</div><button class="p" id="gsv" style="margin-top:8px">حفظ</button></div>`);
  $('#gsv').onclick=()=>{DB.gem.key=$('#gk2').value.trim();DB.gem.model=$('#gmod').value.trim()||'gemini-2.5-flash';save();alert('تم الحفظ')};
 };
+
+// رابط إعداد سريع: ...index.html#k=المفتاح  (الجزء بعد # ما يُرسل لأي سيرفر، ويُمسح فور الحفظ)
+(function(){const m=location.hash.match(/[#&]k=([^&]+)/);if(m){DB.gem.key=decodeURIComponent(m[1]).trim();save();history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>alert('تم حفظ مفتاح Gemini ✓'),300)}})();
