@@ -33,8 +33,9 @@ function vAI(){
  const hasKey=!!DB.gem.key;
  $('#view').innerHTML=`<div class="row" style="margin-bottom:10px"><h1>✨ المساعد</h1>${DB.chat.length?'<button id="clr">مسح</button>':''}</div>
  ${hasKey?'':'<div class="card">أول شي أضف مفتاح Gemini المجاني من <b>الإعدادات</b>.<br><button class="p" id="gs" style="margin-top:8px">فتح الإعدادات</button></div>'}
- <div id="chat">${DB.chat.map(m=>`<div class="card" style="${m.r==='u'?'background:#12362a':''}">${esc(m.t).replace(/\n/g,'<br>')}</div>`).join('')||'<div class="mu card">اسألني عن أكلك، سعراتك، تمارينك... مثلاً: «كم باقي لي بروتين اليوم؟» أو «وش آكل عشاء؟»</div>'}</div>
+ <div id="chat">${DB.chat.map((m,i)=>`<div class="card" style="${m.r==='u'?'background:#12362a':''}">${esc(m.t).replace(/\n/g,'<br>')}${m.log&&m.log.length?`<div style="margin-top:8px;border-top:1px solid #2a3530;padding-top:8px">${m.log.map(x=>`<div class="row"><span>${esc(x.name)}</span><b>${nf(x.kcal)} سعرة</b></div>`).join('')}${m.done?'<div class="up" style="margin-top:6px">✓ تم التسجيل في اليوم</div>':`<button class="p" data-lg="${i}" style="margin-top:8px;width:100%">✅ سجّلها في اليوم</button>`}</div>`:''}</div>`).join('')||'<div class="mu card">اسألني عن أكلك، سعراتك، تمارينك... مثلاً: «كم باقي لي بروتين اليوم؟» أو «وش آكل عشاء؟»</div>'}</div>
  <div style="position:sticky;bottom:calc(78px + env(safe-area-inset-bottom))"><div class="card row" style="gap:6px;margin:0"><label style="font-size:24px">📷<input type="file" id="ph" accept="image/*" hidden></label><input id="msg" placeholder="اكتب سؤالك..." style="margin:0"><button class="p" id="snd">إرسال</button></div></div>`;
+ document.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{const m=DB.chat[+b.dataset.lg],d=iso(new Date());(DB.food[d]=DB.food[d]||[]);m.log.forEach(x=>DB.food[d].push({id:uid(),type:x.type||'وجبة',name:x.name,kcal:+x.kcal||0,p:+x.p||0,c:+x.c||0,f:+x.f||0,t:Date.now()}));m.done=true;save();vAI()});
  const gs=$('#gs');if(gs)gs.onclick=()=>{tab='set';render()};
  const clr=$('#clr');if(clr)clr.onclick=()=>{DB.chat=[];save();render()};
  let img=null;
@@ -45,8 +46,10 @@ function vAI(){
   try{
    const hist=DB.chat.slice(-11,-1).map(m=>({role:m.r==='u'?'user':'model',parts:[{text:m.t}]}));
    const parts=[];if(f)parts.push({inlineData:{mimeType:'image/jpeg',data:await toB64(f)}});parts.push({text:q||'قدّر السعرات والماكروز لهذي الوجبة.'});
-   const ans=await gem([...hist,{role:'user',parts}],'أنت مساعد لياقة وتغذية ودود داخل تطبيق تتبع. جاوب بالعربي باختصار ووضوح، واستخدم بيانات المستخدم عند الحاجة.\n'+ctxText());
-   DB.chat.push({r:'m',t:ans});
+   const SYS='أنت مساعد لياقة وتغذية ودود داخل تطبيق تتبع. جاوب بالعربي باختصار ووضوح، واستخدم بيانات المستخدم عند الحاجة.\nأعد دائماً JSON فقط بالشكل: {"reply":"ردك النصي","log":[]}. إذا ذكر المستخدم أنه أكل أو شرب شيئاً (أو أرفق صورة وجبة يريد تسجيلها) فضع في log عنصراً لكل صنف: {"type":"وجبة|سناك|عصير|قهوة|أخرى","name":"الاسم","kcal":رقم,"p":بروتين غ,"c":كارب غ,"f":دهون غ} بتقدير معقول، واذكر التقدير في reply. إذا كان مجرد سؤال فاترك log فارغاً.\n'+ctxText();
+   const raw=await gem([...hist,{role:'user',parts}],SYS,true);
+   let o;try{o=JSON.parse(raw.replace(/```json|```/g,'').trim())}catch(e){o={reply:raw,log:[]}}
+   DB.chat.push({r:'m',t:o.reply||'',log:Array.isArray(o.log)?o.log.filter(x=>x&&x.name):[]});
   }catch(e){DB.chat.push({r:'m',t:'⚠️ '+e.message})}
   DB.chat=DB.chat.slice(-40);save();vAI();scrollTo(0,document.body.scrollHeight)};
  $('#snd').onclick=send;$('#msg').onkeydown=e=>{if(e.key==='Enter')send()};
@@ -124,3 +127,21 @@ vSet=function(){_vSet();
 
 // رابط إعداد سريع: ...index.html#k=المفتاح  (الجزء بعد # ما يُرسل لأي سيرفر، ويُمسح فور الحفظ)
 (function(){const m=location.hash.match(/[#&]k=([^&]+)/);if(m){DB.gem.key=decodeURIComponent(m[1]).trim();save();history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>alert('تم حفظ مفتاح Gemini ✓'),300)}})();
+
+
+// ---------- أطعمة عربية إضافية ----------
+FOODS.push(['حليب بروتين Protein milk 250ml',160,25,9,3],['حليب كامل الدسم Whole milk 250ml',150,8,12,8],['حليب قليل الدسم Low-fat milk 250ml',110,8,12,2.5],['لبن Laban 250ml',110,8,10,4],['زبادي Yogurt 150g',90,6,10,3],['خبز عربي Arabic bread (1)',165,5,33,1],['خبز صامولي Samoli',150,5,28,2],['رز أبيض مطبوخ Cooked white rice 1 cup',205,4,45,0.4],['كبسة دجاج Chicken kabsa 1 plate',650,35,80,20],['مندي لحم Lamb mandi 1 plate',800,40,85,33],['فلافل Falafel (4)',220,9,24,11],['حمص Hummus 100g',170,8,14,10],['فول مدمس Foul 1 cup',230,13,34,4],['تمر Dates (5)',330,2,90,0.3],['قهوة عربية Arabic coffee',10,0,2,0],['لاتيه Latte medium',190,10,19,7],['بروتين بار Protein bar',210,20,22,7],['عصير برتقال Orange juice 250ml',110,2,26,0.5],['شاورما دجاج Chicken shawarma',520,30,45,24],['برجر Beef burger',550,28,40,28],['بيتزا Pizza slice',285,12,36,10],['بطاطس مقلية Fries medium',380,4,48,19],['جبنة شيدر Cheddar slice',70,4,0.5,6],['تونة Tuna can',120,26,0,1],['سلمون Salmon 100g',208,20,0,13],['بطاطا حلوة Sweet potato 100g',86,1.6,20,0.1],['موز Banana',105,1,27,0.4],['كوداو لفينو Levino (Kudu)',450,20,50,18]);
+
+// بحث احتياطي عند عدم وجود نتائج: أونلاين أو تقدير Gemini
+const _addFood2=addFood;
+addFood=function(){_addFood2();
+ const q=$('#q');let t=null;
+ q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>{
+  const v=q.value.trim();if(!v||document.querySelector('#res .item'))return;
+  $('#res').innerHTML='<div class="mu">ما لقيته في القائمة.</div><button id="gq" style="margin-top:6px">✨ قدّر لي بـ Gemini</button>';
+  $('#gq').onclick=async()=>{$('#res').innerHTML='<div class="mu">Gemini يقدّر...</div>';
+   try{const r=await gem([{role:'user',parts:[{text:'قدّر القيم الغذائية للحصة المعتادة من: '+v+'. أعد JSON فقط: {"name":"الاسم مع الحصة","kcal":رقم,"p":رقم,"c":رقم,"f":رقم}'}]}],'أنت خبير تغذية. JSON فقط.',true);
+    const a=JSON.parse(r.replace(/```json|```/g,'').trim());base=null;if($('#gr'))$('#gr').hidden=true;
+    $('#res').innerHTML='<div class="mu">تقدير تقريبي — عدّله لو تبي.</div>';$('#n').value=a.name||v;$('#k').value=Math.round(a.kcal||0);$('#p').value=Math.round(a.p||0);$('#c').value=Math.round(a.c||0);$('#f').value=Math.round(a.f||0)}catch(e){$('#res').innerHTML='<div class="mu">⚠️ '+esc(e.message)+'</div>'}}
+ },700)});
+};
