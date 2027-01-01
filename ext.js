@@ -1,6 +1,7 @@
 'use strict';
 /* ===== الإضافات: Gemini + باركود + بحث أونلاين + الوزن + السلسلة ===== */
-DB.weight=DB.weight||{};DB.chat=DB.chat||[];DB.gem=DB.gem||{key:'',model:'gemini-2.5-flash'};
+if(DB.gem&&DB.gem.model==='gemini-2.5-flash'){DB.gem.model='gemini-3.5-flash-lite';save()}
+DB.weight=DB.weight||{};DB.chat=DB.chat||[];DB.gem=DB.gem||{key:'',model:'gemini-3.5-flash-lite'};
 
 // ---------- Gemini ----------
 async function gem(contents,sys,json){
@@ -8,7 +9,7 @@ async function gem(contents,sys,json){
  if(!navigator.onLine)throw new Error('لا يوجد إنترنت.');
  const body={contents,systemInstruction:{parts:[{text:sys||'أنت مساعد لياقة وتغذية ودود. جاوب بالعربي باختصار ووضوح.'}]}};
  if(json)body.generationConfig={responseMimeType:'application/json'};
- const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(DB.gem.model||'gemini-2.5-flash')}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':DB.gem.key},body:JSON.stringify(body)});
+ const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(DB.gem.model||'gemini-3.5-flash-lite')}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':DB.gem.key},body:JSON.stringify(body)});
  const d=await r.json();
  if(!r.ok)throw new Error((d.error&&d.error.message)||('خطأ '+r.status));
  const t=d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts;
@@ -118,7 +119,7 @@ vReview=function(){_vReview();
 const _vSet=vSet;
 vSet=function(){_vSet();
  $('#view').insertAdjacentHTML('beforeend',`<div class="card"><b>✨ مفتاح Gemini</b><div class="mu" style="margin:6px 0">احصل عليه مجاناً من aistudio.google.com ← Get API key. يُحفظ في جوالك فقط.</div><input id="gk2" type="password" placeholder="الصق المفتاح هنا" value="${esc(DB.gem.key)}" dir="ltr"><input id="gmod" value="${esc(DB.gem.model)}" dir="ltr"><div class="mu">اسم الموديل (اتركه كما هو)</div><button class="p" id="gsv" style="margin-top:8px">حفظ</button></div>`);
- $('#gsv').onclick=()=>{DB.gem.key=$('#gk2').value.trim();DB.gem.model=$('#gmod').value.trim()||'gemini-2.5-flash';save();alert('تم الحفظ')};
+ $('#gsv').onclick=()=>{DB.gem.key=$('#gk2').value.trim();DB.gem.model=$('#gmod').value.trim()||'gemini-3.5-flash-lite';save();alert('تم الحفظ')};
 };
 
 // رابط إعداد سريع: ...index.html#k=المفتاح  (الجزء بعد # ما يُرسل لأي سيرفر، ويُمسح فور الحفظ)
