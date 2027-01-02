@@ -74,7 +74,7 @@ function addFood(pre){
 function vWork(){
  const L=DB.work[date]||[];
  $('#view').innerHTML=dateBar()+`<div class="chips">${Object.keys(EX).map(m=>`<button class="${m===muscle?'on':''}" data-m="${m}">${m}</button>`).join('')}</div>
- <div class="card">${EX[muscle].map(e=>`<div class="item" data-e="${esc(e)}"><b dir="ltr">${e}</b><span class="mu">+ تسجيل</span></div>`).join('')}</div>
+ <div class="card">${EX[muscle].map(e=>`<div class="item" data-e="${esc(e)}"><div><b dir="ltr">${e}</b>${(()=>{const p=lastSets(e);return p?`<div class="mu" dir="ltr" style="text-align:right">آخر مرة: ${p[0].w}kg × ${p[0].r}${p.length>1?' ...':''}</div>`:''})()}</div><span class="mu">+ تسجيل</span></div>`).join('')}</div>
  <h2>تمارين هذا اليوم</h2><div class="card">${L.length?L.map(w=>`<div style="padding:8px 0;border-bottom:1px solid #222c27"><div class="row"><b dir="ltr">${esc(w.ex)}</b><button class="d" data-r="${w.id}">✕</button></div><div class="mu">${w.muscle} · ${w.sets.length} جلسات</div><div class="mu" dir="ltr" style="text-align:right">${w.sets.map(s=>s.r?`${s.w}kg×${s.r}`:'').join('  ')}</div></div>`).join(''):'<div class="mu">ما سجلت تمارين لهذا اليوم.</div>'}</div>
  <div class="card row"><span>⏱️ مؤقت الراحة <b id="tm"></b></span><span><button data-s="60">1:00</button> <button data-s="90">1:30</button> <button data-s="120">2:00</button></span></div>`;
  bindDate();
@@ -84,10 +84,10 @@ function vWork(){
  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>startTimer(+b.dataset.s));
 }
 function startTimer(s){clearInterval(timer);let t=s;const el=()=>$('#tm');const tick=()=>{if(el())el().textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');if(t--<=0){clearInterval(timer);if(el())el().textContent='خلص!';if(navigator.vibrate)navigator.vibrate([300,100,300])}};tick();timer=setInterval(tick,1000)}
-function lastSets(ex){const ds=Object.keys(DB.work).filter(d=>d<date).sort().reverse();for(const d of ds){const w=DB.work[d].find(x=>x.ex===ex);if(w)return w.sets}return null}
+function lastSets(ex){const ds=Object.keys(DB.work).filter(d=>d<date).sort().reverse();for(const d of ds){const w=DB.work[d].find(x=>x.ex===ex);if(w){const s=w.sets.slice();s.d=d;return s}}return null}
 function logEx(ex){
- const prev=lastSets(ex);let n=prev?prev.length:3;const rows=()=>Array.from({length:n},(_,i)=>`<span class="mu">${i+1}</span><input type="number" inputmode="decimal" placeholder="كجم" class="w" value="${prev&&prev[i]?prev[i].w:''}"><input type="number" inputmode="numeric" placeholder="تكرار" class="r" value="${prev&&prev[i]?prev[i].r:''}"><span></span>`).join('');
- modal(`<h1 dir="ltr" style="text-align:right">${ex}</h1><div class="mu">${prev?'القيم من آخر مرة سويته فيها (عدّلها)':'أول مرة تسجله'}</div><div class="sets" id="st" style="margin:10px 0">${rows()}</div>
+ const prev=lastSets(ex);let n=prev?prev.length:2;const rows=()=>Array.from({length:n},(_,i)=>`<span class="mu">${i+1}</span><input type="number" inputmode="decimal" placeholder="كجم" class="w" value="${prev&&prev[i]?prev[i].w:''}"><input type="number" inputmode="numeric" placeholder="تكرار" class="r" value="${prev&&prev[i]?prev[i].r:''}"><span></span>`).join('');
+ modal(`<h1 dir="ltr" style="text-align:right">${ex}</h1><div class="mu">${prev?`<div class="card" style="background:var(--card2);margin:8px 0">⏮️ <b>آخر مرة</b> (${fmt(prev.d)}):<div dir="ltr" style="text-align:right;margin-top:4px"><b>${prev.map(t=>t.w+'kg × '+t.r).join('  ·  ')}</b></div><div class="mu">الخانات معبّأة بنفس الأرقام، عدّلها حسب وزنك الحين.</div></div>`:'أول مرة تسجله'}</div><div class="sets" id="st" style="margin:10px 0">${rows()}</div>
  <button id="ms">+ جلسة (Set)</button><div class="row" style="margin-top:12px"><button id="x">إلغاء</button><button class="p" id="ok" style="flex:1">حفظ التمرين</button></div>`);
  $('#ms').onclick=()=>{const v=[...document.querySelectorAll('#st input')].map(i=>i.value);n++;$('#st').innerHTML=rows();document.querySelectorAll('#st input').forEach((i,k)=>{if(v[k]!==undefined)i.value=v[k]})};
  $('#x').onclick=closeM;
